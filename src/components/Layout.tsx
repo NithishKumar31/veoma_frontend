@@ -75,59 +75,102 @@ export const Layout: React.FC<LayoutProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
-      {/* Mobile Header */}
-      <div className="md:hidden bg-slate-900 text-white p-4 flex items-center justify-between sticky top-0 z-50 shadow-md">
-        <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white text-lg">
-            V
+    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+      {/* Mobile & Tablet Header (< 1024px) */}
+      <header className="lg:hidden bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+        <div className="px-4 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white text-base flex-shrink-0 shadow-sm">
+              V
+            </div>
+            <div className="min-w-0">
+              <h1 className="font-bold text-sm leading-tight truncate">VEOMA LABS</h1>
+              <p className="text-[10px] text-cyan-300 truncate capitalize">
+                {activeTab === 'customers'
+                  ? 'Customer Registry'
+                  : navItems.find((n) => n.id === activeTab)?.label || 'Dashboard'}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="font-bold text-base leading-tight">VEOMA LABS</h1>
-            <p className="text-[10px] text-slate-400">Business Management System</p>
+
+          <div className="flex items-center space-x-1.5 flex-shrink-0">
+            <button
+              onClick={handleRefresh}
+              title="Refresh page"
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            >
+              <RefreshCw size={17} className={isRefreshing ? 'animate-spin text-cyan-400' : ''} />
+            </button>
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label="Toggle navigation menu"
+              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+            >
+              {mobileMenuOpen ? <X size={21} /> : <Menu size={21} />}
+            </button>
           </div>
         </div>
-        <div className="flex items-center space-x-2">
+
+        {/* Mobile & Tablet Quick Action Bar */}
+        <div className="px-4 pb-3 grid grid-cols-2 gap-2">
           <button
-            onClick={handleRefresh}
-            title="Refresh page"
-            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition"
+            onClick={onOpenNewOrder}
+            className="w-full py-2 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center space-x-1.5 shadow-xs ring-1 ring-white/10 transition cursor-pointer active:scale-[0.99]"
           >
-            <RefreshCw size={18} className={isRefreshing ? 'animate-spin text-cyan-400' : ''} />
+            <PlusCircle size={14} />
+            <span>+ New Order</span>
           </button>
           <button
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1 rounded text-slate-300 hover:text-white hover:bg-slate-800"
+            onClick={onOpenQuickExpense}
+            className="w-full py-2 px-3 bg-slate-800/90 hover:bg-slate-800 text-cyan-300 hover:text-cyan-200 rounded-lg text-xs font-semibold flex items-center justify-center space-x-1.5 border border-slate-700/80 hover:border-cyan-500/40 transition cursor-pointer active:scale-[0.99]"
           >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            <ReceiptText size={14} />
+            <span>+ Quick Expense</span>
           </button>
         </div>
-      </div>
+      </header>
+
+      {/* Mobile & Tablet Drawer Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 lg:hidden"
+        />
+      )}
 
       {/* Sidebar Navigation */}
       <aside
         className={`${
-          mobileMenuOpen ? 'block' : 'hidden'
-        } md:block md:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col justify-between z-40 fixed md:sticky top-0 h-screen transition-all shadow-xl`}
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } fixed lg:sticky top-0 left-0 z-50 lg:z-30 w-72 lg:w-64 bg-slate-900 text-slate-200 flex-shrink-0 flex flex-col h-screen transition-transform duration-200 ease-out shadow-2xl lg:shadow-xl`}
       >
-        <div>
+        <div className="flex flex-col h-full min-h-0">
           {/* Logo Brand Header */}
-          <div className="p-5 border-b border-slate-800 hidden md:flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-extrabold text-white text-xl shadow-lg">
-              V
+          <div className="p-5 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-extrabold text-white text-xl shadow-lg flex-shrink-0">
+                V
+              </div>
+              <div>
+                <h1 className="font-bold text-sm tracking-wide text-white uppercase">VEOMA LABS</h1>
+                <button
+                  onClick={handleSyncFirebase}
+                  title="Click to sync all local data to Firebase Cloud"
+                  className="flex items-center space-x-1.5 mt-0.5 px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[10px] text-emerald-300 font-medium transition cursor-pointer border border-emerald-900/60"
+                >
+                  <span className={`w-1.5 h-1.5 rounded-full ${syncing ? 'bg-amber-400 animate-spin' : 'bg-emerald-400 animate-pulse'}`}></span>
+                  <span>{syncing ? 'Syncing...' : syncSuccess ? 'Cloud Synced!' : 'Firebase Cloud Sync'}</span>
+                  <RefreshCw size={10} className={`text-emerald-400 ${syncing ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
             </div>
-            <div>
-              <h1 className="font-bold text-sm tracking-wide text-white uppercase">VEOMA LABS</h1>
-              <button
-                onClick={handleSyncFirebase}
-                title="Click to sync all local data to Firebase Cloud"
-                className="flex items-center space-x-1.5 mt-0.5 px-2 py-0.5 rounded bg-slate-800/90 hover:bg-slate-700 text-[10px] text-emerald-300 font-medium transition cursor-pointer border border-emerald-900/60"
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${syncing ? 'bg-amber-400 animate-spin' : 'bg-emerald-400 animate-pulse'}`}></span>
-                <span>{syncing ? 'Syncing...' : syncSuccess ? 'Cloud Synced!' : 'Firebase Cloud Sync'}</span>
-                <RefreshCw size={10} className={`text-emerald-400 ${syncing ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+              aria-label="Close menu"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* User Profile Pill */}
@@ -137,9 +180,8 @@ export const Layout: React.FC<LayoutProps> = ({
               <p className="text-[10px] text-cyan-300 truncate mt-0.5" title={user.email}>{user.email}</p>
               <div className="flex items-center space-x-1.5 mt-1">
                 <span
-                  className={`inline-block w-2 h-2 rounded-full ${
-                    isSuperAdmin ? 'bg-cyan-400' : 'bg-emerald-400'
-                  }`}
+                  className={`inline-block w-2 h-2 rounded-full ${isSuperAdmin ? 'bg-cyan-400' : 'bg-emerald-400'
+                    }`}
                 />
                 <span className="text-[10px] font-medium text-slate-300 uppercase tracking-wider">
                   {isSuperAdmin ? 'Super Admin' : 'Private Workspace'}
@@ -156,13 +198,13 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
 
           {/* Quick Action Buttons */}
-          <div className="px-4 mb-3 space-y-1.5">
+          <div className="px-4 mb-3 space-y-2">
             <button
               onClick={() => {
                 setMobileMenuOpen(false);
                 onOpenNewOrder();
               }}
-              className="w-full py-2 px-3 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 shadow-sm transition"
+              className="w-full py-2.5 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 shadow-sm shadow-blue-950/40 ring-1 ring-white/10 transition cursor-pointer active:scale-[0.99]"
             >
               <PlusCircle size={15} />
               <span>+ New Order</span>
@@ -172,7 +214,7 @@ export const Layout: React.FC<LayoutProps> = ({
                 setMobileMenuOpen(false);
                 onOpenQuickExpense();
               }}
-              className="w-full py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-lg text-xs font-medium flex items-center justify-center space-x-2 border border-slate-700 transition"
+              className="w-full py-2 px-3 bg-slate-800/90 hover:bg-slate-800 text-cyan-300 hover:text-cyan-200 rounded-lg text-xs font-semibold flex items-center justify-center space-x-2 border border-slate-700/80 hover:border-cyan-500/40 transition cursor-pointer active:scale-[0.99]"
             >
               <ReceiptText size={14} />
               <span>+ Quick Expense</span>
@@ -180,7 +222,7 @@ export const Layout: React.FC<LayoutProps> = ({
           </div>
 
           {/* Navigation Links */}
-          <nav className="px-2 space-y-0.5 overflow-y-auto max-h-[calc(100vh-270px)]">
+          <nav className="px-2 pb-4 space-y-0.5 overflow-y-auto flex-1 min-h-0">
             {navItems
               .filter((item) => item.visible)
               .map((item) => {
@@ -193,11 +235,10 @@ export const Layout: React.FC<LayoutProps> = ({
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
-                      isActive
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
-                    }`}
+                    className={`w-full flex items-center space-x-3 px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${isActive
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
+                      }`}
                   >
                     <Icon size={16} className={isActive ? 'text-white' : 'text-slate-400'} />
                     <span>{item.label}</span>
@@ -206,30 +247,24 @@ export const Layout: React.FC<LayoutProps> = ({
               })}
           </nav>
         </div>
-
-        {/* Footer info */}
-        <div className="p-3 border-t border-slate-800 text-[10px] text-slate-400 text-center">
-          <p>Veoma Labs — Tamil Nadu</p>
-          <p className="text-slate-400 mt-0.5">INR (₹) • Asia/Kolkata</p>
-        </div>
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-x-hidden min-h-screen flex flex-col">
-        {/* Top bar on desktop */}
-        <header className="hidden md:flex bg-white border-b border-slate-200 px-6 py-3 items-center justify-between sticky top-0 z-30 shadow-xs">
-          <div>
-            <h2 className="text-lg font-bold text-slate-800 capitalize">
+      <main className="flex-1 min-w-0 overflow-x-hidden min-h-screen flex flex-col">
+        {/* Top bar on laptop & desktop (>= 1024px) */}
+        <header className="hidden lg:flex bg-white border-b border-slate-200 px-6 py-3 items-center justify-between gap-4 sticky top-0 z-20 shadow-xs">
+          <div className="min-w-0">
+            <h2 className="text-lg font-bold text-slate-800 capitalize truncate">
               {activeTab === 'customers'
                 ? 'Customer Registration & Registry'
                 : navItems.find((n) => n.id === activeTab)?.label || 'Dashboard'}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 truncate">
               Veoma Labs Business Management System • Location: Tamil Nadu, India
             </p>
           </div>
 
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2.5 flex-shrink-0">
             {/* Customer Registry Option with Logo - EXCLUSIVELY on Order Management page */}
             {activeTab === 'orders' && (
               <button
@@ -270,23 +305,23 @@ export const Layout: React.FC<LayoutProps> = ({
 
             <button
               onClick={onOpenNewOrder}
-              className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 shadow-xs transition cursor-pointer"
+              className="px-3.5 py-1.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 shadow-xs transition cursor-pointer active:scale-95"
             >
               <PlusCircle size={15} />
-              <span>Create Order</span>
+              <span>+ New Order</span>
             </button>
             <button
               onClick={onOpenQuickExpense}
-              className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium flex items-center space-x-1.5 border border-slate-300 transition cursor-pointer"
+              className="px-3.5 py-1.5 bg-white hover:bg-slate-50 text-slate-700 hover:text-blue-600 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border border-slate-300 hover:border-blue-300 shadow-2xs transition cursor-pointer active:scale-95"
             >
-              <ReceiptText size={15} />
-              <span>Log Expense</span>
+              <ReceiptText size={15} className="text-blue-600" />
+              <span>+ Quick Expense</span>
             </button>
           </div>
         </header>
 
         {/* Dynamic Child Content */}
-        <div className="p-4 md:p-6 flex-1">{children}</div>
+        <div className="p-3 sm:p-5 lg:p-6 flex-1 min-w-0">{children}</div>
       </main>
     </div>
   );

@@ -124,9 +124,9 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ currentUser, refreshKey,
   return (
     <div className="space-y-5">
       {/* Search and Filters Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <form onSubmit={handleSearchSubmit} className="flex items-center space-x-2 flex-1 min-w-[240px] max-w-md">
-          <div className="relative w-full">
+      <div className="bg-white p-3.5 sm:p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <form onSubmit={handleSearchSubmit} className="flex items-center space-x-2 w-full lg:flex-1 lg:max-w-md">
+          <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
             <input
               type="text"
@@ -136,27 +136,27 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ currentUser, refreshKey,
               className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg focus:bg-white"
             />
           </div>
-          <button type="submit" className="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold">
+          <button type="submit" className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold flex-shrink-0 cursor-pointer">
             Search
           </button>
         </form>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           {/* Customer Registry Option with Logo */}
           <button
             onClick={onNavigateToCustomerRegistry}
-            className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold flex items-center space-x-1.5 border border-slate-300 shadow-xs transition cursor-pointer"
+            className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold flex items-center justify-center space-x-1.5 border border-slate-300 shadow-xs transition cursor-pointer"
             title="Navigate to Customer Registry & Registration"
           >
-            <Users size={15} className="text-blue-600" />
-            <span>Customer Registry</span>
+            <Users size={14} className="text-blue-600 flex-shrink-0" />
+            <span className="truncate">Customer Registry</span>
           </button>
 
           {/* Status Filter */}
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg"
+            className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg w-full sm:w-auto"
           >
             <option value="">All Production Statuses</option>
             <option value="PENDING">Pending</option>
@@ -175,7 +175,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ currentUser, refreshKey,
           <select
             value={paymentFilter}
             onChange={(e) => setPaymentFilter(e.target.value)}
-            className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg"
+            className="px-2.5 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg w-full sm:w-auto"
           >
             <option value="">All Payment Statuses</option>
             <option value="UNPAID">Unpaid</option>
@@ -185,7 +185,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ currentUser, refreshKey,
 
           <button
             onClick={onOpenCreateOrder}
-            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 shadow-xs"
+            className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer"
           >
             <Plus size={15} />
             <span>New Order</span>
@@ -193,8 +193,123 @@ export const OrdersView: React.FC<OrdersViewProps> = ({ currentUser, refreshKey,
         </div>
       </div>
 
-      {/* Orders Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      {/* Mobile / Tablet / Compact Laptop Card View (< 1280px) */}
+      <div className="xl:hidden">
+        {orders.length === 0 ? (
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs px-4 py-10 text-center text-xs text-slate-400">
+            No orders found matching the filter criteria.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {orders.map((o) => (
+              <div
+                key={o.id}
+                onClick={() => setSelectedOrder(o)}
+                className="bg-white rounded-xl border border-slate-200 shadow-xs hover:shadow-md hover:border-blue-200 transition p-4 space-y-3 cursor-pointer flex flex-col justify-between"
+              >
+                <div className="space-y-3">
+                  {/* Top Row: Order ID & Badges */}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-sm text-slate-900 truncate">{o.order_id}</div>
+                      <div className="text-[11px] text-slate-400">{formatDate(o.order_date)}</div>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 flex-shrink-0">
+                      {getStatusBadge(o.order_status)}
+                      {getPaymentBadge(o.payment_status)}
+                    </div>
+                  </div>
+
+                  {/* Customer & Product */}
+                  <div className="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-100">
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold block">
+                        Customer
+                      </span>
+                      <p className="font-semibold text-slate-800 truncate">{o.customer_name}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{o.customer_phone}</p>
+                      {o.customer_gstin && (
+                        <span className="inline-block px-1.5 py-0.5 mt-0.5 text-[9px] font-mono font-medium bg-blue-50 text-blue-700 rounded border border-blue-200">
+                          GST: {o.customer_gstin}
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold block">
+                        Model / Product
+                      </span>
+                      <p className="font-semibold text-slate-900 truncate" title={o.model_name}>
+                        {o.model_name}
+                      </p>
+                      <p className="text-[11px] text-slate-500">Qty: {o.quantity}</p>
+                    </div>
+                  </div>
+
+                  {/* Financials Strip */}
+                  <div className="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-100 rounded-lg p-2.5 text-xs">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">Direct Cost</span>
+                      <span className="font-semibold text-slate-700">{formatCurrency(o.total_direct_cost)}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">Selling Price</span>
+                      <span className="font-bold text-slate-900">{formatCurrency(o.agreed_selling_price)}</span>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-slate-400 block">Paid / Bal</span>
+                      <span className="font-semibold text-emerald-600 block">{formatCurrency(o.total_paid)}</span>
+                      <span className="text-[10px] font-medium text-amber-600">
+                        Bal: {formatCurrency(o.remaining_balance)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Actions Footer */}
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setInvoiceOrder(o);
+                        setInvoiceModalOpen(true);
+                      }}
+                      className="px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-md font-bold text-[11px] flex items-center space-x-1 border border-blue-200 transition cursor-pointer"
+                      title="View & Print Official Bill"
+                    >
+                      <FileText size={12} />
+                      <span>Bill</span>
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteOrder(o.id);
+                      }}
+                      className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                      title="Delete Order"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedOrder(o);
+                    }}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center space-x-1 cursor-pointer"
+                  >
+                    <span>Details</span>
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Monitor Orders Table (>= 1280px) */}
+      <div className="hidden xl:block bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase font-semibold">

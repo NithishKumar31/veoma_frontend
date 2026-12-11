@@ -1,25 +1,26 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore, collection, addDoc, getDocs, doc, setDoc } from "firebase/firestore";
 import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { getAnalytics, isSupported } from "firebase/analytics";
 
-// Veoma Labs Firebase Web App Configuration
+// Veoma Finance Firebase Web App Configuration
 export const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBiUFzJo3fxBdS_GH9vC4RAi-CMFQVhRow",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "veoma-labs.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "veoma-labs",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "veoma-labs.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "858077470175",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:858077470175:web:670615e8f545dd6a23f86a",
-  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-8L77YXMLVR"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyA1lWIxKwqdEVpBve36d12hEP9ElasJNxY",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "veoma-finance.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "veoma-finance",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "veoma-finance.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "721144320098",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:721144320098:web:f9892931688e81f8ec013b",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-L814F1F01N"
 };
 
 // Initialize Firebase App instance (safely handles HMR in Vite)
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize Firebase Authentication
+// Initialize Firebase Authentication & Google Provider
 export const auth = getAuth(app);
+export const googleProvider = new GoogleAuthProvider();
 
 // Initialize Cloud Firestore Database
 export const db = getFirestore(app);

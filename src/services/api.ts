@@ -8,8 +8,8 @@ import { db, uploadFileToFirebase } from './firebase';
 import { collection, doc, setDoc, getDocs, getDoc, deleteDoc } from 'firebase/firestore';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '',
-  timeout: 3000,
+  baseURL: import.meta.env.VITE_API_URL || 'https://veoma-backend.onrender.com',
+  timeout: 15000,
 });
 
 api.interceptors.request.use((config) => {
@@ -535,6 +535,11 @@ export const apiClient = {
     );
   },
 
+  firebaseLogin: async (idToken: string): Promise<{ access_token: string; token_type: string; user: User }> => {
+    const res = await api.post('/api/auth/firebase', { id_token: idToken });
+    return res.data;
+  },
+
   getCurrentUser: async (): Promise<User> => {
     const token = localStorage.getItem('veoma_token');
     const savedRaw = localStorage.getItem('veoma_user');
@@ -734,11 +739,11 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/customers', customer);
-        try {
-          await setDoc(doc(db, 'customers', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch (e) {
-          console.warn('Firestore customer sync:', e);
-        }
+        setDoc(
+          doc(db, 'customers', String(res.data.id)),
+          stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }),
+          { merge: true }
+        ).catch((e) => console.warn('Firestore customer sync:', e));
         return res.data;
       },
       async () => {
@@ -944,11 +949,11 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/orders', order);
-        try {
-          await setDoc(doc(db, 'orders', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch (e) {
-          console.warn('Firestore order sync:', e);
-        }
+        setDoc(
+          doc(db, 'orders', String(res.data.id)),
+          stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }),
+          { merge: true }
+        ).catch((e) => console.warn('Firestore order sync:', e));
         return res.data;
       },
       async () => {
@@ -1109,9 +1114,11 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.patch(`/api/orders/${id}/status`, { order_status: status, notes });
-        try {
-          await setDoc(doc(db, 'orders', String(id)), stripUndefined({ order_status: status, owner_email: getActiveOwnerEmail(), updated_at: new Date().toISOString() }), { merge: true });
-        } catch {}
+        setDoc(
+          doc(db, 'orders', String(id)),
+          stripUndefined({ order_status: status, owner_email: getActiveOwnerEmail(), updated_at: new Date().toISOString() }),
+          { merge: true }
+        ).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1132,15 +1139,17 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post(`/api/orders/${orderId}/payments`, payment);
-        try {
-          await setDoc(doc(db, 'orders', String(orderId)), stripUndefined({
+        setDoc(
+          doc(db, 'orders', String(orderId)),
+          stripUndefined({
             payment_status: res.data?.payment_status,
             total_paid: res.data?.total_paid,
             remaining_balance: res.data?.remaining_balance,
             owner_email: getActiveOwnerEmail(),
             updated_at: new Date().toISOString()
-          }), { merge: true });
-        } catch {}
+          }),
+          { merge: true }
+        ).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1349,9 +1358,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/printers', printer);
-        try {
-          await setDoc(doc(db, 'printers', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'printers', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1371,9 +1378,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.put(`/api/printers/${id}`, printer);
-        try {
-          await setDoc(doc(db, 'printers', String(id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'printers', String(id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1434,11 +1439,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/expenses', expense);
-        try {
-          await setDoc(doc(db, 'expenses', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch (e) {
-          console.warn('Firestore expense sync warning:', e);
-        }
+        setDoc(doc(db, 'expenses', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch((e) => console.warn('Firestore expense sync warning:', e));
         return res.data;
       },
       async () => {
@@ -1547,9 +1548,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/finance/employees', emp);
-        try {
-          await setDoc(doc(db, 'employees', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'employees', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1614,9 +1613,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/finance/salaries', sal);
-        try {
-          await setDoc(doc(db, 'salaries', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'salaries', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1697,9 +1694,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/finance/rent', rent);
-        try {
-          await setDoc(doc(db, 'rent_records', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'rent_records', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1761,9 +1756,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/finance/recurring', rec);
-        try {
-          await setDoc(doc(db, 'recurring_expenses', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'recurring_expenses', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {
@@ -1861,9 +1854,7 @@ export const apiClient = {
     return safeApiCall(
       async () => {
         const res = await api.post('/api/workshops', ws);
-        try {
-          await setDoc(doc(db, 'workshops', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true });
-        } catch {}
+        setDoc(doc(db, 'workshops', String(res.data.id)), stripUndefined({ ...res.data, owner_email: res.data?.owner_email || getActiveOwnerEmail() }), { merge: true }).catch(() => {});
         return res.data;
       },
       async () => {

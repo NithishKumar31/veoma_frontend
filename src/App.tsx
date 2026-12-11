@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { CheckCircle2, X } from 'lucide-react';
 import { Layout } from './components/Layout';
 import { LoginModal } from './components/LoginModal';
 import { DashboardView } from './components/DashboardView';
@@ -16,6 +17,8 @@ import { AuditLogsView } from './components/AuditLogsView';
 import { SettingsView } from './components/SettingsView';
 import { CreateOrderModal } from './components/CreateOrderModal';
 import { apiClient } from './services/api';
+import { signOut } from 'firebase/auth';
+import { auth } from './services/firebase';
 import { User } from './types';
 
 function canAccessTab(user: User, tab: string): boolean {
@@ -56,6 +59,18 @@ export function App() {
   const [quickExpenseModalOpen, setQuickExpenseModalOpen] = useState(false);
   const [openCustomerModal, setOpenCustomerModal] = useState(false);
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0);
+  const [dashboardRefreshKey, setDashboardRefreshKey] = useState(0);
+  const [successPopup, setSuccessPopup] = useState<{ title: string; subtitle: string } | null>(null);
+
+  const showSuccessPopup = (title: string, subtitle: string) => {
+    setSuccessPopup({ title, subtitle });
+  };
+
+  useEffect(() => {
+    if (!successPopup) return;
+    const timer = setTimeout(() => setSuccessPopup(null), 4000);
+    return () => clearTimeout(timer);
+  }, [successPopup]);
 
   const handleNavigateToCustomerRegistry = () => {
     setActiveTab('customers');
@@ -116,6 +131,7 @@ export function App() {
   const handleLogout = () => {
     localStorage.removeItem('veoma_token');
     localStorage.removeItem('veoma_user');
+    signOut(auth).catch(() => { });
     setCurrentUser(null);
   };
 
@@ -129,10 +145,20 @@ export function App() {
 
   if (verifyingAuth) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white text-sm">
-        <div className="text-center space-y-3">
-          <div className="w-10 h-10 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin mx-auto" />
-          <p className="text-slate-300 text-xs tracking-wide uppercase">Verifying session...</p>
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+        <div className="bg-slate-900/90 border border-slate-800 rounded-2xl px-8 py-7 shadow-2xl text-center space-y-4 max-w-xs w-full">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center font-extrabold text-white text-2xl shadow-lg">
+            V
+          </div>
+          <div className="flex items-center justify-center space-x-2">
+            <div className="w-4 h-4 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
+            <p className="text-slate-200 text-xs font-semibold tracking-wider uppercase">
+              Loading Workspace...
+            </p>
+          </div>
+          <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+            <div className="h-full w-1/2 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full animate-pulse" />
+          </div>
         </div>
       </div>
     );
@@ -155,7 +181,7 @@ export function App() {
         onOpenQuickExpense={() => setQuickExpenseModalOpen(true)}
         onNavigateToCustomerRegistry={handleNavigateToCustomerRegistry}
       >
-        {resolvedTab === 'dashboard' && <DashboardView />}
+        {resolvedTab === 'dashboard' && <DashboardView refreshKey={dashboardRefreshKey} />}
         {resolvedTab === 'orders' && (
           <OrdersView
             currentUser={currentUser}
@@ -176,6 +202,13 @@ export function App() {
             currentUser={currentUser}
             isQuickModalOpen={quickExpenseModalOpen}
             onCloseQuickModal={() => setQuickExpenseModalOpen(false)}
+            onExpenseCreated={() => {
+              setDashboardRefreshKey((k) => k + 1);
+              showSuccessPopup(
+                'Expense Logged Successfully!',
+                'Daily expense has been saved and dashboard metrics updated.'
+              );
+            }}
           />
         )}
         {resolvedTab === 'workshops' && <WorkshopsView />}
@@ -195,7 +228,12 @@ export function App() {
         onClose={() => setCreateOrderModalOpen(false)}
         onOrderCreated={() => {
           setOrdersRefreshKey((k) => k + 1);
+          setDashboardRefreshKey((k) => k + 1);
           handleSelectTab('orders');
+          showSuccessPopup(
+            'Order Created Successfully!',
+            'New order added and dashboard metrics have been updated.'
+          );
         }}
       />
 
@@ -205,7 +243,38 @@ export function App() {
           currentUser={currentUser}
           isQuickModalOpen={quickExpenseModalOpen}
           onCloseQuickModal={() => setQuickExpenseModalOpen(false)}
+          modalOnly
+          onExpenseCreated={() => {
+            setDashboardRefreshKey((k) => k + 1);
+            showSuccessPopup(
+              'Expense Logged Successfully!',
+              'Daily expense has been saved and dashboard metrics updated.'
+            );
+          }}
         />
+      )}
+
+      {/* Success Popup Notification */}
+      {successPopup && (
+        <div className="fixed top-5 right-5 z-[100] max-w-sm w-full animate-[fadeIn_0.2s_ease-out]">
+          <div className="bg-slate-900 text-white rounded-xl shadow-2xl border border-emerald-500/40 p-4 flex items-start space-x-3">
+            <div className="p-1.5 rounded-full bg-emerald-500/20 text-emerald-400 flex-shrink-0 mt-0.5">
+              <CheckCircle2 size={18} />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-bold text-white">{successPopup.title}</p>
+              <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">{successPopup.subtitle}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSuccessPopup(null)}
+              className="text-slate-400 hover:text-white transition cursor-pointer flex-shrink-0"
+              aria-label="Close notification"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
       )}
     </>
   );

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   ReceiptText, Plus, Search, Calendar, Upload, FileText,
-  DollarSign, TrendingDown, Trash2, X, AlertCircle, Eye
+  DollarSign, TrendingDown, Trash2, X, AlertCircle, Eye, Loader2
 } from 'lucide-react';
 import { apiClient } from '../services/api';
 import { DailyExpense, ExpenseCategory, User } from '../types';
@@ -11,12 +11,16 @@ interface ExpensesViewProps {
   currentUser: User;
   isQuickModalOpen: boolean;
   onCloseQuickModal: () => void;
+  modalOnly?: boolean;
+  onExpenseCreated?: () => void;
 }
 
 export const ExpensesView: React.FC<ExpensesViewProps> = ({
   currentUser,
   isQuickModalOpen,
-  onCloseQuickModal
+  onCloseQuickModal,
+  modalOnly = false,
+  onExpenseCreated
 }) => {
   const [expenses, setExpenses] = useState<DailyExpense[]>([]);
   const [categories, setCategories] = useState<ExpenseCategory[]>([]);
@@ -39,6 +43,15 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [receiptUrl, setReceiptUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+
+  const fallbackCategoryNames = [
+    'Tea', 'Snacks', 'Water', 'Petrol / Fuel', 'Maintenance',
+    'Courier / Logistics', 'Packaging', 'Tools / Spare Parts', 'Electricity', 'Miscellaneous'
+  ];
+  const categoryOptions = categories.length > 0
+    ? categories.map((c) => c.name)
+    : fallbackCategoryNames;
 
   const isSuperAdmin = currentUser.role === 'SUPER_ADMIN';
 
@@ -57,9 +70,22 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
   };
 
   useEffect(() => {
-    fetchExpenses();
-    apiClient.listCategories().then(setCategories).catch(console.error);
-  }, [selectedCategory]);
+    if (!modalOnly) {
+      fetchExpenses();
+    }
+    apiClient.listCategories().then((cats) => {
+      setCategories(cats);
+      if (cats.length > 0 && !cats.some((c) => c.name === category)) {
+        setCategory(cats[0].name);
+      }
+    }).catch(console.error);
+  }, [selectedCategory, modalOnly]);
+
+  useEffect(() => {
+    if (isQuickModalOpen || localQuickOpen) {
+      setModalError(null);
+    }
+  }, [isQuickModalOpen, localQuickOpen]);
 
   const handleFetchDailySummary = async (dateStr: string) => {
     setSummaryDate(dateStr);
@@ -74,7 +100,18 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
 
   const handleCreateExpense = async (e: React.FormEvent) => {
     e.preventDefault();
+    const numericAmount = Number(amount);
+    if (!numericAmount || numericAmount <= 0) {
+      setModalError('Please enter a valid expense amount greater than 0.');
+      return;
+    }
+    if (!description.trim()) {
+      setModalError('Please enter a short description for this expense.');
+      return;
+    }
+
     setSubmitting(true);
+    setModalError(null);
     try {
       let finalReceiptUrl = receiptUrl;
       if (receiptFile) {
@@ -85,9 +122,9 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
       await apiClient.createExpense({
         category,
         description: description.trim(),
-        amount: Number(amount),
+        amount: numericAmount,
         payment_method: paymentMethod,
-        paid_by: paidBy,
+        paid_by: paidBy.trim() || 'Company Account',
         receipt_url: finalReceiptUrl || undefined,
         notes: notes.trim() || undefined
       });
@@ -97,10 +134,15 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
       setNotes('');
       setReceiptFile(null);
       setReceiptUrl('');
+      setModalError(null);
+      setLocalQuickOpen(false);
       onCloseQuickModal();
-      fetchExpenses();
+      onExpenseCreated?.();
+      if (!modalOnly) {
+        fetchExpenses();
+      }
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to record expense');
+      setModalError(err.response?.data?.detail || err.message || 'Failed to record expense. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -117,6 +159,127 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
   };
 
   const totalFilteredAmount = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+
+  const quickExpenseModal = (isQuickModalOpen || localQuickOpen) && (
+    <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+        <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <ReceiptText size={18} className="text-cyan-400" />
+            <h3 className="text-sm font-bold">Quick Daily Expense Entry (&lt; 5s)</h3>
+          </div>
+          <button
+            onClick={() => {
+              setLocalQuickOpen(false);
+              onCloseQuickModal();
+            }}
+            className="text-slate-400 hover:text-white cursor-pointer"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={handleCreateExpense} className="p-5 space-y-3 text-xs">
+          {modalError && (
+            <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 flex items-start space-x-2">
+              <AlertCircle size={15} className="flex-shrink-0 mt-0.5 text-rose-600" />
+              <span className="font-medium">{modalError}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Category *</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full p-2 border border-slate-300 rounded-lg font-medium bg-white"
+              >
+                {categoryOptions.map((catName) => (
+                  <option key={catName} value={catName}>{catName}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Amount (₹) *</label>
+              <input
+                type="number"
+                min="1"
+                step="any"
+                required
+                placeholder="e.g. 150"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-900"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-semibold text-slate-700 mb-1">Description *</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Tea & snacks for 3D printer calibration workshop"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full p-2 border border-slate-300 rounded-lg"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Payment Method</label>
+              <select
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value)}
+                className="w-full p-2 border border-slate-300 rounded-lg"
+              >
+                <option value="UPI">UPI (GPay / PhonePe)</option>
+                <option value="CASH">Cash</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Paid By</label>
+              <input
+                type="text"
+                value={paidBy}
+                onChange={(e) => setPaidBy(e.target.value)}
+                className="w-full p-2 border border-slate-300 rounded-lg"
+              />
+            </div>
+          </div>
+
+          <div className="pt-2 flex justify-end space-x-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLocalQuickOpen(false);
+                onCloseQuickModal();
+              }}
+              className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-sm disabled:opacity-60 inline-flex items-center space-x-1.5 cursor-pointer"
+            >
+              {submitting && <Loader2 size={14} className="animate-spin" />}
+              <span>{submitting ? 'Saving...' : 'Save Expense'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+
+  if (modalOnly) {
+    return <>{quickExpenseModal}</>;
+  }
 
   return (
     <div className="space-y-5">
@@ -295,121 +458,7 @@ export const ExpensesView: React.FC<ExpensesViewProps> = ({
       )}
 
       {/* Quick Entry Drawer / Modal */}
-      {(isQuickModalOpen || localQuickOpen) && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-              <div className="flex items-center space-x-2">
-                <ReceiptText size={18} className="text-cyan-400" />
-                <h3 className="text-sm font-bold">Quick Daily Expense Entry (&lt; 5s)</h3>
-              </div>
-              <button
-                onClick={() => {
-                  setLocalQuickOpen(false);
-                  onCloseQuickModal();
-                }}
-                className="text-slate-400 hover:text-white"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateExpense} className="p-5 space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Category *</label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg font-medium"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Amount (₹) *</label>
-                  <input
-                    type="number"
-                    min="1"
-                    step="any"
-                    required
-                    placeholder="e.g. 150"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg font-bold text-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Description *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Tea & snacks for 3D printer calibration workshop"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-2 border border-slate-300 rounded-lg"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Payment Method</label>
-                  <select
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg"
-                  >
-                    <option value="UPI">UPI (GPay / PhonePe)</option>
-                    <option value="CASH">Cash</option>
-                    <option value="BANK_TRANSFER">Bank Transfer</option>
-                    <option value="OTHER">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Paid By</label>
-                  <input
-                    type="text"
-                    value={paidBy}
-                    onChange={(e) => setPaidBy(e.target.value)}
-                    className="w-full p-2 border border-slate-300 rounded-lg"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Receipt / Bill Upload (Optional)</label>
-                <input
-                  type="file"
-                  accept="image/*,.pdf"
-                  onChange={(e) => setReceiptFile(e.target.files?.[0] || null)}
-                  className="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end space-x-2">
-                <button
-                  type="button"
-                  onClick={onCloseQuickModal}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-sm disabled:opacity-50"
-                >
-                  {submitting ? 'Saving...' : 'Save Expense'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {quickExpenseModal}
     </div>
   );
 };
